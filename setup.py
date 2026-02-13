@@ -5,24 +5,20 @@ setup(
     version="0.1.0",
     author="Kyler Lee Perez",
     author_email="Duoisarfolsio@gmail.com",
-    description="A tool for balancing dental datasets, incorporating healthy and damaged teeth.",
-    packages=find_packages(where="src"),
-    package_dir={"": "src"},
+    description="A tool for balancing dental datasets in YOLO format.",
+    packages=find_packages(),
+    python_requires=">=3.9",
     install_requires=[
-        "numpy",
-        "opencv-python",
         "Pillow",
         "PyYAML",
         "matplotlib",
-        "scikit-learn",
-        "imbalanced-learn",
     ],
+    extras_require={
+        "dev": ["pytest"],
+    },
     entry_points={
         "console_scripts": [
-            "analyze_distribution=scripts.analyze_distribution:main",
-            "balance_dataset=scripts.balance_dataset:main",
-            "generate_augmented=scripts.generate_augmented:main",
-            "validate_output=scripts.validate_output:main",
+            "dental-balance=src.main:main",
         ],
     },
 )

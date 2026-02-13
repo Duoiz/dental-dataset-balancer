@@ -1,32 +1,42 @@
+"""Script to generate augmented images for underrepresented classes."""
+
+import argparse
 import os
-import cv2
-import yaml
-import numpy as np
-from src.augmentation.transforms import apply_transformations
-from src.utils.file_utils import save_image
+import sys
 
-def load_config(config_path):
-    with open(config_path, 'r') as file:
-        return yaml.safe_load(file)
+from src.balancer.augmentation import augment_images
+from src.analyzer.dataset_stats import compute_dataset_stats
 
-def generate_augmented_images(input_dir, output_dir, augmentations, num_augmented_per_image=5):
-    if not os.path.exists(output_dir):
-        os.makedirs(output_dir)
 
-    for filename in os.listdir(input_dir):
-        if filename.endswith(('.jpg', '.png', '.jpeg')):
-            image_path = os.path.join(input_dir, filename)
-            image = cv2.imread(image_path)
+def main():
+    parser = argparse.ArgumentParser(description="Generate augmented dental images")
+    parser.add_argument("--input", required=True, help="Input dataset directory")
+    parser.add_argument("--output", required=True, help="Output dataset directory")
+    parser.add_argument("--target", type=int, required=True, help="Target count per class")
+    parser.add_argument(
+        "--types", nargs="+",
+        default=["flip", "brightness", "contrast"],
+        help="Augmentation types (flip, rotate, brightness, blur, contrast)",
+    )
+    args = parser.parse_args()
 
-            for i in range(num_augmented_per_image):
-                augmented_image = apply_transformations(image, augmentations)
-                augmented_filename = f"{os.path.splitext(filename)[0]}_aug_{i}{os.path.splitext(filename)[1]}"
-                save_image(os.path.join(output_dir, augmented_filename), augmented_image)
+    if not os.path.isdir(args.input):
+        print(f"Error: input directory not found: {args.input}")
+        sys.exit(1)
+    os.makedirs(args.output, exist_ok=True)
+
+    print("Before:", compute_dataset_stats(args.input))
+
+    count = augment_images(
+        input_path=args.input,
+        output_path=args.output,
+        target_count=args.target,
+        augmentation_types=args.types,
+    )
+
+    print(f"Generated {count} augmented images")
+    print("After:", compute_dataset_stats(args.output))
+
 
 if __name__ == "__main__":
-    config = load_config('../configs/augmentation_config.yaml')
-    input_directory = config['input_directory']
-    output_directory = config['output_directory']
-    augmentations = config['augmentations']
-
-    generate_augmented_images(input_directory, output_directory, augmentations)
+    main()

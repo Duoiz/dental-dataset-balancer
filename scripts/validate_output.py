@@ -1,47 +1,66 @@
-import os
+"""Validate a balanced YOLO-format dataset output."""
+
+import argparse
 import json
+import os
+import sys
+from pathlib import Path
 
-def validate_output(output_dir, expected_classes):
-    """
-    Validate the output dataset to ensure that the balancing and augmentation processes were successful.
+from src.analyzer.dataset_stats import compute_dataset_stats
 
-    Args:
-        output_dir (str): Path to the output directory containing the balanced dataset.
-        expected_classes (list): List of expected class names in the dataset.
+
+def validate_output(output_dir: str) -> dict:
+    """Validate a YOLO-format output directory.
+
+    Checks that ``images/`` and ``labels/`` exist, every image has a
+    matching label, and returns per-class counts.
 
     Returns:
-        dict: A summary of validation results including counts of images per class and overall status.
+        A summary dict with keys: total_images, class_counts, orphan_images,
+        orphan_labels, status.
     """
-    validation_summary = {
+    images_dir = Path(output_dir) / "images"
+    labels_dir = Path(output_dir) / "labels"
+
+    summary = {
         "total_images": 0,
-        "class_counts": {cls: 0 for cls in expected_classes},
-        "missing_classes": [],
-        "status": "valid"
+        "class_counts": {},
+        "orphan_images": [],
+        "orphan_labels": [],
+        "status": "valid",
     }
 
-    # Check if output directory exists
-    if not os.path.exists(output_dir):
-        raise FileNotFoundError(f"Output directory '{output_dir}' does not exist.")
+    if not images_dir.exists() or not labels_dir.exists():
+        summary["status"] = "invalid"
+        summary["error"] = "Missing images/ or labels/ directory"
+        return summary
 
-    # Iterate through images in the output directory
-    for class_name in expected_classes:
-        class_dir = os.path.join(output_dir, class_name)
-        if os.path.exists(class_dir):
-            image_files = [f for f in os.listdir(class_dir) if f.endswith(('.jpg', '.png', '.jpeg'))]
-            validation_summary["class_counts"][class_name] = len(image_files)
-            validation_summary["total_images"] += len(image_files)
-        else:
-            validation_summary["missing_classes"].append(class_name)
+    img_stems = {p.stem for p in images_dir.iterdir() if p.suffix.lower() in {".jpg", ".jpeg", ".png", ".bmp"}}
+    lbl_stems = {p.stem for p in labels_dir.glob("*.txt")}
 
-    # Check for missing classes
-    if validation_summary["missing_classes"]:
-        validation_summary["status"] = "invalid"
+    summary["total_images"] = len(img_stems)
+    summary["orphan_images"] = sorted(img_stems - lbl_stems)
+    summary["orphan_labels"] = sorted(lbl_stems - img_stems)
 
-    return validation_summary
+    if summary["orphan_images"] or summary["orphan_labels"]:
+        summary["status"] = "warning"
+
+    summary["class_counts"] = compute_dataset_stats(output_dir)
+    return summary
+
+
+def main():
+    parser = argparse.ArgumentParser(description="Validate balanced dataset output")
+    parser.add_argument("--output", default="output", help="Output directory to validate")
+    args = parser.parse_args()
+
+    if not os.path.isdir(args.output):
+        print(f"Error: directory not found: {args.output}")
+        sys.exit(1)
+
+    result = validate_output(args.output)
+    print(json.dumps(result, indent=2))
+
 
 if __name__ == "__main__":
-    output_directory = "output"  # Update with your output directory path
-    expected_classes = ["healthy", "caries", "cavity", "crack"]  # Update with your expected classes
-
-    result = validate_output(output_directory, expected_classes)
-    print(json.dumps(result, indent=4))
+    main()

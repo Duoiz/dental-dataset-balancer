@@ -1,40 +1,21 @@
-augmentation_config:
-  augmentations:
-    - name: "horizontal_flip"
-      probability: 0.5
-    - name: "rotation"
-      probability: 0.3
-      max_angle: 30
-    - name: "zoom"
-      probability: 0.4
-      min_scale: 0.8
-      max_scale: 1.2
-    - name: "brightness"
-      probability: 0.5
-      min_factor: 0.8
-      max_factor: 1.2
-    - name: "contrast"
-      probability: 0.5
-      min_factor: 0.8
-      max_factor: 1.2
-    - name: "shear"
-      probability: 0.2
-      max_angle: 15
-    - name: "random_crop"
-      probability: 0.3
-      crop_size: [0.9, 0.9]  # width, height ratio
-    - name: "color_jitter"
-      probability: 0.5
-      brightness: 0.2
-      contrast: 0.2
-      saturation: 0.2
-      hue: 0.1
-    - name: "elastic_transform"
-      probability: 0.1
-      alpha: 34
-      sigma: 4
-  target_classes:
-    - "healthy_tooth"
-    - "caries"
-    - "cavity"
-    - "crack"
+# Dental Dataset Balancer — Augmentation Configuration
+# Used by: python scripts/generate_augmented.py --input ./input --output ./output --target 500
+
+paths:
+  input_dir: "./input"
+  output_dir: "./output"
+
+augmentation:
+  target_count: 500
+  types:
+    - flip
+    - rotate
+    - brightness
+    - contrast
+    - blur
+
+class_names:
+  0: "healthy_teeth"
+  1: "caries"
+  2: "gingivitis"
+  3: "fractured_teeth"

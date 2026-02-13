@@ -1,28 +1,28 @@
-target_class_distribution: 
-  healthy_teeth: 
-    target_count: 1000
-    sampling_strategy: oversample
-  damaged_teeth: 
-    target_count: 1000
-    sampling_strategy: undersample
+# Dental Dataset Balancer — Balance Configuration
+# Used by: python -m src.main --config configs/balance_config.yaml
 
-image_sampling:
-  healthy_teeth: 
-    sample_count: 800
-  damaged_teeth: 
-    sample_count: 800
+paths:
+  input_dir: "./input"
+  output_dir: "./output"
+
+balance:
+  target_count: 500
+  undersample_target: 500
+  oversample_target: 500
+  undersample_strategy: "random"   # random | cluster_centroids
+  oversample_strategy: "duplicate" # duplicate | augment
 
 augmentation:
-  apply_augmentation: true
-  augmentation_types: 
-    - rotation
-    - flipping
-    - scaling
-  augmentation_probabilities: 
-    rotation: 0.5
-    flipping: 0.5
-    scaling: 0.3
+  target_count: 500
+  types:
+    - flip
+    - brightness
+    - contrast
+    - rotate
+    - blur
 
-output:
-  balanced_dataset_path: "./output/balanced_dataset"
-  log_file: "./output/balance_log.txt"
+class_names:
+  0: "healthy_teeth"
+  1: "caries"
+  2: "gingivitis"
+  3: "fractured_teeth"
